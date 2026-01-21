@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lagrange Magic Tool</title>
+    <style>
+        :root {
+            --primary-color: #4361ee;
+            --secondary-color: #3f37c9;
+            --accent-color: #f72585;
+            --bg-gradient: linear-gradient(135deg, #4cc9f0 0%, #4361ee 100%);
+            --glass-bg: rgba(255, 255, 255, 0.95);
+            --shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            background: var(--glass-bg);
+            backdrop-filter: blur(8px);
+            border-radius: 20px;
+            padding: 2.5rem;
+            width: 100%;
+            max-width: 480px;
+            box-shadow: var(--shadow);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            transition: transform 0.3s ease;
+        }
+
+        h2 {
+            text-align: center;
+            margin-top: 0;
+            color: #2b2d42;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #6c757d;
+            font-size: 0.9rem;
+            margin-bottom: 2rem;
+        }
+
+        .input-group {
+            position: relative;
+            margin-bottom: 1.5rem;
+        }
+
+        .input-group label {
+            position: absolute;
+            top: -10px;
+            left: 15px;
+            background: white;
+            padding: 0 5px;
+            font-size: 0.85rem;
+            color: var(--primary-color);
+            font-weight: 600;
+            border-radius: 4px;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            transition: border-color 0.3s;
+            box-sizing: border-box;
+            background: #f8f9fa;
+        }
+
+        input[type="number"]:focus {
+            border-color: var(--primary-color);
+            outline: none;
+            background: #fff;
+        }
+
+        button {
+            width: 100%;
+            padding: 16px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 6px rgba(67, 97, 238, 0.3);
+        }
+
+        button:hover {
+            background: var(--secondary-color);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(67, 97, 238, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        /* 結果區域 */
+        .result-box {
+            margin-top: 2rem;
+            background: #fff;
+            border-radius: 15px;
+            overflow: hidden;
+            display: none;
+            animation: slideDown 0.5s ease-out forwards;
+            border: 1px solid #eee;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .formula-container {
+            background: #f8f9fa;
+            padding: 1.5rem;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+        }
+
+        .formula-label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #888;
+            margin-bottom: 10px;
+        }
+
+        .formula {
+            font-family: 'Times New Roman', Times, serif;
+            font-size: 1.3rem;
+            color: #333;
+            font-style: italic;
+            word-break: break-all;
+            line-height: 1.6;
+        }
+
+        /* 驗證表格 */
+        .table-container {
+            padding: 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: #f1f3f5;
+            color: #495057;
+            padding: 12px;
+            font-size: 0.9rem;
+            text-align: left;
+            padding-left: 20px;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #f1f3f5;
+            padding-left: 20px;
+            color: #555;
+            font-variant-numeric: tabular-nums;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* 魔法數字行 */
+        .magic-row {
+            background: rgba(247, 37, 133, 0.05);
+        }
+        
+        .magic-row td:first-child {
+            font-weight: bold;
+            color: var(--accent-color);
+        }
+
+        .magic-number {
+            color: var(--accent-color);
+            font-weight: 800;
+            font-size: 1.2rem;
+            position: relative;
+        }
+        
+        .magic-number::after {
+            content: " ✨";
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Polynomial Solver</h2>
+    <div class="subtitle">輸入三個觀測值，預測第四個數值</div>
+    
+    <div class="input-group">
+        <label>f(1) 數值</label>
+        <input type="number" id="num1" placeholder="輸入第一個數字" step="any">
+    </div>
+    <div class="input-group">
+        <label>f(2) 數值</label>
+        <input type="number" id="num2" placeholder="輸入第二個數字" step="any">
+    </div>
+    <div class="input-group">
+        <label>f(3) 數值</label>
+        <input type="number" id="num3" placeholder="輸入第三個數字" step="any">
+    </div>
+
+    <button onclick="calculateMagic()">開始運算</button>
+
+    <div id="resultArea" class="result-box">
+        <div class="formula-container">
+            <div class="formula-label">Generated Function</div>
+            <div id="formulaDisplay" class="formula"></div>
+        </div>
+        
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th width="30%">x</th>
+                        <th>f(x) 結果</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>1</td><td id="res1"></td></tr>
+                    <tr><td>2</td><td id="res2"></td></tr>
+                    <tr><td>3</td><td id="res3"></td></tr>
+                    <tr class="magic-row"><td>4</td><td id="res4" class="magic-number"></td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    function calculateMagic() {
+        const y1 = parseFloat(document.getElementById('num1').value);
+        const y2 = parseFloat(document.getElementById('num2').value);
+        const y3 = parseFloat(document.getElementById('num3').value);
+        const y4 = 114514; // The Target
+
+        if (isNaN(y1) || isNaN(y2) || isNaN(y3)) {
+            // 簡單的搖晃動畫提示錯誤
+            const btn = document.querySelector('button');
+            btn.style.background = '#e63946';
+            btn.innerText = "請輸入完整數字！";
+            setTimeout(() => {
+                btn.style.background = '';
+                btn.innerText = "開始運算";
+            }, 1000);
+            return;
+        }
+
+        // 係數計算 (Lagrange interpolation simplified)
+        let a = (-y1 + 3*y2 - 3*y3 + y4) / 6;
+        let b = (9*y1 - 24*y2 + 21*y3 - 6*y4) / 6;
+        let c = (-26*y1 + 57*y2 - 42*y3 + 11*y4) / 6;
+        let d = (24*y1 - 36*y2 + 24*y3 - 6*y4) / 6;
+
+        // 格式化函數：將 123.00 轉為 123，處理 HTML 上標
+        let formatTerm = (coef, power) => {
+            if (Math.abs(coef) < 1e-10) return ""; 
+            
+            let val = Math.abs(coef);
+            // 判斷是否為整數，若是則不顯示小數點
+            let valStr = Number.isInteger(val) ? val.toString() : val.toFixed(2);
+            
+            // 處理正負號與變數顯示
+            let sign = coef >= 0 ? " + " : " - ";
+            
+            if (power === 3) return (coef < 0 ? "-" : "") + valStr + "x<sup>3</sup>";
+            if (power === 2) return sign + valStr + "x<sup>2</sup>";
+            if (power === 1) return sign + valStr + "x";
+            return sign + valStr;
+        };
+
+        let fStr = "f(x) = ";
+        fStr += formatTerm(a, 3);
+        fStr += formatTerm(b, 2);
+        fStr += formatTerm(c, 1);
+        fStr += formatTerm(d, 0);
+
+        // 清理開頭可能多餘的 " + "
+        fStr = fStr.replace("=  + ", "= ");
+        // 如果全部係數都被修剪掉（不可能發生在本案例但為了嚴謹），顯示 0
+        if (fStr === "f(x) = ") fStr = "f(x) = 0";
+
+        // 更新 UI
+        const resultArea = document.getElementById('resultArea');
+        resultArea.style.display = 'none'; // 重置動畫
+        
+        setTimeout(() => {
+            document.getElementById('formulaDisplay').innerHTML = fStr;
+            
+            let calc = (x) => a*Math.pow(x,3) + b*Math.pow(x,2) + c*x + d;
+            
+            // 顯示結果，保持精度視覺美觀
+            const setRes = (id, val) => {
+                document.getElementById(id).innerText = Number.isInteger(val) ? val : val.toFixed(2);
+            };
+
+            setRes('res1', calc(1));
+            setRes('res2', calc(2));
+            setRes('res3', calc(3));
+            setRes('res4', calc(4)); // 這行其實可以直接寫 114514，但用算的更有誠意
+
+            resultArea.style.display = 'block';
+            
+            // 捲動到結果處 (Mobile friendly)
+            resultArea.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }, 50);
+    }
+</script>
+
+</body>
+</html>
